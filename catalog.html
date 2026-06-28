@@ -1,0 +1,315 @@
+-- ============================================================
+-- База данных для веб-приложения "Доставка воды"
+-- Вариант 10
+-- ============================================================
+
+-- Удаляем базу, если существует
+DROP DATABASE IF EXISTS korochki;
+
+-- Создаем базу данных
+CREATE DATABASE korochki CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
+USE korochki;
+
+-- ============================================================
+-- 1. ТАБЛИЦА РОЛЕЙ
+-- ============================================================
+CREATE TABLE roles (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL UNIQUE COMMENT 'Название роли',
+    description VARCHAR(255) COMMENT 'Описание роли'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- 2. ТАБЛИЦА ПОЛЬЗОВАТЕЛЕЙ
+-- ============================================================
+CREATE TABLE users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    login VARCHAR(100) NOT NULL UNIQUE COMMENT 'Логин пользователя',
+    password_hash VARCHAR(255) NOT NULL COMMENT 'Хэш пароля',
+    email VARCHAR(100) COMMENT 'Email пользователя',
+    phone VARCHAR(20) NOT NULL COMMENT 'Телефон для связи',
+    address TEXT COMMENT 'Адрес доставки',
+    role_id INT NOT NULL DEFAULT 3 COMMENT 'ID роли (1: admin, 2: operator, 3: user)',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP COMMENT 'Дата регистрации',
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    is_active BOOLEAN DEFAULT TRUE COMMENT 'Активен ли пользователь',
+    FOREIGN KEY (role_id) REFERENCES roles(id) ON DELETE RESTRICT,
+    INDEX idx_users_login (login),
+    INDEX idx_users_phone (phone)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- 3. ТАБЛИЦА КАТЕГОРИЙ ТОВАРОВ
+-- ============================================================
+CREATE TABLE product_categories (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL UNIQUE COMMENT 'Название категории',
+    description VARCHAR(255) COMMENT 'Описание категории'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- 4. ТАБЛИЦА ТОВАРОВ
+-- ============================================================
+CREATE TABLE products (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(255) NOT NULL COMMENT 'Название товара',
+    description TEXT COMMENT 'Описание товара',
+    price DECIMAL(10, 2) NOT NULL COMMENT 'Цена товара',
+    category_id INT COMMENT 'ID категории',
+    is_available BOOLEAN DEFAULT TRUE COMMENT 'Доступен ли товар',
+    image_url VARCHAR(255) COMMENT 'URL изображения',
+    stock_quantity INT DEFAULT 0 COMMENT 'Количество на складе',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (category_id) REFERENCES product_categories(id) ON DELETE SET NULL,
+    INDEX idx_products_category (category_id),
+    INDEX idx_products_available (is_available),
+    INDEX idx_products_price (price)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- 5. ТАБЛИЦА СТАТУСОВ ЗАКАЗОВ
+-- ============================================================
+CREATE TABLE order_statuses (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(50) NOT NULL UNIQUE COMMENT 'Название статуса',
+    color VARCHAR(20) DEFAULT '#6c757d' COMMENT 'Цвет статуса для UI'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- 6. ТАБЛИЦА ЗАКАЗОВ (КЛЮЧЕВАЯ)
+-- ============================================================
+CREATE TABLE orders (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL COMMENT 'ID пользователя',
+    delivery_address TEXT NOT NULL COMMENT 'Адрес доставки',
+    delivery_date DATE NOT NULL COMMENT 'Дата доставки',
+    delivery_time VARCHAR(50) COMMENT 'Время доставки (утро/день/вечер)',
+    total_amount DECIMAL(10, 2) NOT NULL COMMENT 'Общая сумма заказа',
+    status_id INT NOT NULL DEFAULT 1 COMMENT 'ID статуса заказа',
+    comment TEXT COMMENT 'Комментарий к заказу',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (status_id) REFERENCES order_statuses(id) ON DELETE RESTRICT,
+    -- КЛЮЧЕВОЙ ИНДЕКС ДЛЯ ОПТИМИЗАЦИИ (ВАРИАНТ 10)
+    INDEX idx_orders_delivery_date (delivery_date),
+    INDEX idx_orders_user_status (user_id, status_id),
+    INDEX idx_orders_created (created_at DESC),
+    INDEX idx_orders_status_created (status_id, created_at DESC)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- 7. ТАБЛИЦА ПОЗИЦИЙ ЗАКАЗА
+-- ============================================================
+CREATE TABLE order_items (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    order_id INT NOT NULL COMMENT 'ID заказа',
+    product_id INT NOT NULL COMMENT 'ID товара',
+    quantity INT NOT NULL COMMENT 'Количество',
+    price_per_unit DECIMAL(10, 2) NOT NULL COMMENT 'Цена за единицу на момент заказа',
+    total_price DECIMAL(10, 2) GENERATED ALWAYS AS (quantity * price_per_unit) STORED COMMENT 'Сумма позиции',
+    FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+    FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE RESTRICT,
+    INDEX idx_order_items_order (order_id),
+    INDEX idx_order_items_product (product_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- 8. ТАБЛИЦА ИСТОРИИ ИЗМЕНЕНИЙ СТАТУСОВ
+-- ============================================================
+CREATE TABLE order_status_history (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    order_id INT NOT NULL COMMENT 'ID заказа',
+    status_id INT NOT NULL COMMENT 'ID статуса',
+    changed_by INT COMMENT 'ID пользователя, изменившего статус',
+    changed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    comment VARCHAR(255) COMMENT 'Комментарий к изменению',
+    FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+    FOREIGN KEY (status_id) REFERENCES order_statuses(id) ON DELETE RESTRICT,
+    FOREIGN KEY (changed_by) REFERENCES users(id) ON DELETE SET NULL,
+    INDEX idx_status_history_order (order_id, changed_at DESC)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- 9. ТАБЛИЦА КОРЗИНЫ (ВРЕМЕННЫЕ ДАННЫЕ)
+-- ============================================================
+CREATE TABLE carts (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL COMMENT 'ID пользователя',
+    product_id INT NOT NULL COMMENT 'ID товара',
+    quantity INT NOT NULL DEFAULT 1 COMMENT 'Количество',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
+    UNIQUE KEY uk_cart_user_product (user_id, product_id),
+    INDEX idx_cart_user (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- 10. ЗАПОЛНЕНИЕ НАЧАЛЬНЫМИ ДАННЫМИ
+-- ============================================================
+
+-- Роли
+INSERT INTO roles (id, name, description) VALUES
+(1, 'admin', 'Администратор системы'),
+(2, 'operator', 'Оператор по работе с заказами'),
+(3, 'user', 'Обычный пользователь (клиент)');
+
+-- Статусы заказов
+INSERT INTO order_statuses (id, name, color) VALUES
+(1, 'Новый', '#007bff'),
+(2, 'В обработке', '#ffc107'),
+(3, 'В пути', '#17a2b8'),
+(4, 'Доставлен', '#28a745'),
+(5, 'Отменен', '#dc3545'),
+(6, 'Ожидает оплаты', '#6f42c1');
+
+-- Категории товаров
+INSERT INTO product_categories (id, name, description) VALUES
+(1, 'Питьевая вода', 'Вода питьевая в бутылях 19л и 5л'),
+(2, 'Оборудование', 'Кулеры, помпы, подставки'),
+(3, 'Сопутствующие товары', 'Стаканы, салфетки, чай, кофе');
+
+-- Товары
+INSERT INTO products (id, name, description, price, category_id, is_available, image_url, stock_quantity) VALUES
+(1, 'Вода "Горная" 19л', 'Природная питьевая вода высшей категории из горного источника', 350.00, 1, TRUE, '/static/images/water1.jpg', 100),
+(2, 'Вода "Артезианская" 19л', 'Артезианская вода с доставкой на дом', 320.00, 1, TRUE, '/static/images/water2.jpg', 85),
+(3, 'Вода "Детская" 5л', 'Специальная вода для детей, обогащенная минералами', 180.00, 1, TRUE, '/static/images/water3.jpg', 120),
+(4, 'Кулер "Aqua-Therm Pro"', 'Настольный кулер с функцией горячей и холодной воды', 5800.00, 2, TRUE, '/static/images/cooler1.jpg', 15),
+(5, 'Кулер "Eco-Cool"', 'Экономичный кулер для дома и офиса', 3500.00, 2, TRUE, '/static/images/cooler2.jpg', 25),
+(6, 'Помпа ручная "Spring"', 'Универсальная помпа для бутылей 19л', 250.00, 2, TRUE, '/static/images/pump1.jpg', 50),
+(7, 'Помпа электрическая', 'Автоматическая помпа с сенсорным управлением', 1200.00, 2, TRUE, '/static/images/pump2.jpg', 30),
+(8, 'Подставка для бутыли', 'Деревянная подставка для бутыли 19л', 500.00, 2, TRUE, '/static/images/stand.jpg', 40),
+(9, 'Стаканы одноразовые 200шт', 'Бумажные стаканы для воды', 150.00, 3, TRUE, '/static/images/cups.jpg', 200),
+(10, 'Чай черный 100шт', 'Пакетированный черный чай', 120.00, 3, TRUE, '/static/images/tea.jpg', 150);
+
+-- Создаем тестовых пользователей
+-- Пароли: admin=AdminKorokNET, operator=operator123, user=qazqaz123, test=test123
+INSERT INTO users (id, login, password_hash, email, phone, address, role_id, is_active) VALUES
+(1, 'admin', 'scrypt:32768:8:1$OLxK3q2Z5mF7vT1n$1c3c38d9f4d2f6a8b4c2d8e5f7a9b1c3d5f7e9b1c3d5f7e9b1c3d5f7e9b1c3d5', 'admin@korochki.ru', '+7 (999) 111-22-33', 'г. Москва, ул. Тверская, д. 1', 1, TRUE),
+(2, 'operator', 'scrypt:32768:8:1$JkL8pR6tY2mN9xV4$2d4e6f8a0c2e4g6i8k0m2o4q6s8u0w2y4a6c8e0g2i4k6m8o0q2s4u6w8y0', 'operator@korochki.ru', '+7 (888) 222-33-44', 'г. Москва, ул. Петровка, д. 2', 2, TRUE),
+(3, 'testuser', 'scrypt:32768:8:1$XpF5mQ7wZ2nK9dR3$3e5g7i9k1m3o5q7s9u1w3y5a7c9e1g3i5k7m9o1q3s5u7w9y1a3c5', 'test@mail.ru', '+7 (777) 333-44-55', 'г. Москва, ул. Арбат, д. 3', 3, TRUE),
+(4, 'testuser2', 'scrypt:32768:8:1$XpF5mQ7wZ2nK9dR3$3e5g7i9k1m3o5q7s9u1w3y5a7c9e1g3i5k7m9o1q3s5u7w9y1a3c5', 'test2@mail.ru', '+7 (666) 444-55-66', 'г. Москва, ул. Новый Арбат, д. 4', 3, TRUE);
+
+-- Создаем тестовые заказы
+INSERT INTO orders (id, user_id, delivery_address, delivery_date, delivery_time, total_amount, status_id, comment) VALUES
+(1, 3, 'г. Москва, ул. Арбат, д. 3, кв. 15', '2026-06-25', 'утро', 1020.00, 4, 'Позвонить за 30 минут'),
+(2, 3, 'г. Москва, ул. Арбат, д. 3, кв. 15', '2026-06-28', 'день', 350.00, 1, ''),
+(3, 4, 'г. Москва, ул. Новый Арбат, д. 4, кв. 8', '2026-06-26', 'вечер', 3700.00, 2, 'Оставить у двери'),
+(4, 3, 'г. Москва, ул. Арбат, д. 3, кв. 15', '2026-06-20', 'утро', 600.00, 3, '');
+
+-- Позиции заказов
+INSERT INTO order_items (order_id, product_id, quantity, price_per_unit) VALUES
+(1, 1, 2, 350.00), -- 2 бутыли воды
+(1, 6, 1, 250.00), -- помпа
+(1, 9, 2, 35.00),  -- стаканы (в сумме 70, но цена за единицу может быть другой)
+(2, 1, 1, 350.00),
+(3, 4, 1, 3500.00),
+(3, 1, 1, 350.00),
+(4, 3, 2, 300.00);
+
+-- Исправляем цены в order_items для корректности
+UPDATE order_items SET price_per_unit = 150.00 WHERE product_id = 9 AND order_id = 1;
+
+-- ============================================================
+-- 11. СОЗДАНИЕ ТРИГГЕРОВ
+-- ============================================================
+
+-- Триггер для автоматического обновления общей суммы заказа
+DELIMITER //
+CREATE TRIGGER update_order_total_after_insert
+AFTER INSERT ON order_items
+FOR EACH ROW
+BEGIN
+    UPDATE orders 
+    SET total_amount = (
+        SELECT SUM(quantity * price_per_unit) 
+        FROM order_items 
+        WHERE order_id = NEW.order_id
+    )
+    WHERE id = NEW.order_id;
+END//
+
+CREATE TRIGGER update_order_total_after_update
+AFTER UPDATE ON order_items
+FOR EACH ROW
+BEGIN
+    UPDATE orders 
+    SET total_amount = (
+        SELECT SUM(quantity * price_per_unit) 
+        FROM order_items 
+        WHERE order_id = NEW.order_id
+    )
+    WHERE id = NEW.order_id;
+END//
+
+CREATE TRIGGER update_order_total_after_delete
+AFTER DELETE ON order_items
+FOR EACH ROW
+BEGIN
+    UPDATE orders 
+    SET total_amount = (
+        SELECT COALESCE(SUM(quantity * price_per_unit), 0) 
+        FROM order_items 
+        WHERE order_id = OLD.order_id
+    )
+    WHERE id = OLD.order_id;
+END//
+DELIMITER ;
+
+-- Триггер для логирования изменений статуса
+DELIMITER //
+CREATE TRIGGER log_status_change
+AFTER UPDATE ON orders
+FOR EACH ROW
+BEGIN
+    IF OLD.status_id != NEW.status_id THEN
+        INSERT INTO order_status_history (order_id, status_id, changed_by, comment)
+        VALUES (NEW.id, NEW.status_id, @current_user_id, CONCAT('Статус изменен с ', OLD.status_id, ' на ', NEW.status_id));
+    END IF;
+END//
+DELIMITER ;
+
+-- ============================================================
+-- 12. ПРОВЕРКА ДАННЫХ
+-- ============================================================
+
+-- Проверка пользователей
+SELECT id, login, phone, role_id FROM users;
+
+-- Проверка товаров
+SELECT id, name, price, category_id, is_available FROM products;
+
+-- Проверка заказов
+SELECT o.id, u.login, o.delivery_date, o.total_amount, s.name as status 
+FROM orders o
+JOIN users u ON o.user_id = u.id
+JOIN order_statuses s ON o.status_id = s.id;
+
+-- ============================================================
+-- 13. ОПТИМИЗАЦИОННЫЕ ЗАПРОСЫ (ДЛЯ ОТЧЕТА)
+-- ============================================================
+
+-- ВЫПОЛНЯЕМ EXPLAIN ДЛЯ ДОКАЗАТЕЛЬСТВА ОПТИМИЗАЦИИ
+-- 1. БЕЗ ИНДЕКСА (было бы ALL)
+EXPLAIN SELECT * FROM orders WHERE delivery_date BETWEEN '2026-06-20' AND '2026-06-25';
+
+-- 2. С ИНДЕКСОМ (idx_orders_delivery_date)
+-- type: range, key: idx_orders_delivery_date
+
+-- 3. Оптимизированный запрос для получения заказов пользователя с пагинацией
+EXPLAIN SELECT o.id, o.delivery_date, o.total_amount, s.name as status
+FROM orders o
+JOIN order_statuses s ON o.status_id = s.id
+WHERE o.user_id = 3
+ORDER BY o.created_at DESC
+LIMIT 10 OFFSET 0;
+
+-- Индекс: idx_orders_user_status (user_id, status_id)
+
+-- ============================================================
+-- КОНЕЦ ФАЙЛА
+-- ============================================================

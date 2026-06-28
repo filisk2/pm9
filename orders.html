@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Панель управления - Доставка воды</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .admin-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+        .stat-card {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            padding: 1.25rem;
+            text-align: center;
+        }
+        .stat-card .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #0d6efd;
+        }
+        .stat-card .stat-label {
+            color: #6c757d;
+            font-size: 0.9rem;
+            margin-top: 0.25rem;
+        }
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #fff;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .admin-table th,
+        .admin-table td {
+            padding: 0.75rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid #dee2e6;
+        }
+        .admin-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+        }
+        .admin-table tr:hover {
+            background: #f8f9fa;
+        }
+        .status-badge {
+            padding: 0.15rem 0.6rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            color: #fff;
+            display: inline-block;
+        }
+        .catalog-filters {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            align-items: center;
+            margin: 1rem 0;
+        }
+        .catalog-filters select,
+        .catalog-filters input {
+            padding: 0.4rem 0.75rem;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            font-size: 0.95rem;
+        }
+        .btn {
+            display: inline-block;
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            text-decoration: none;
+            text-align: center;
+        }
+        .btn-primary {
+            background: #0d6efd;
+            color: #fff;
+        }
+        .btn-primary:hover {
+            background: #0b5ed7;
+        }
+        .btn-success {
+            background: #28a745;
+            color: #fff;
+        }
+        .btn-success:hover {
+            background: #218838;
+        }
+        .btn-danger {
+            background: #dc3545;
+            color: #fff;
+        }
+        .btn-danger:hover {
+            background: #c82333;
+        }
+        .btn-sm {
+            padding: 0.25rem 0.6rem;
+            font-size: 0.85rem;
+        }
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            margin: 2rem 0;
+            flex-wrap: wrap;
+        }
+        .pagination a,
+        .pagination span {
+            padding: 0.4rem 0.8rem;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            text-decoration: none;
+            color: #1a1a1a;
+        }
+        .pagination a:hover {
+            background: #0d6efd;
+            color: #fff;
+        }
+        .pagination .active {
+            background: #0d6efd;
+            color: #fff;
+        }
+        .pagination .disabled {
+            color: #6c757d;
+            pointer-events: none;
+            opacity: 0.6;
+        }
+        .alert {
+            padding: 0.75rem 1rem;
+            border-radius: 6px;
+            margin: 0.5rem 0;
+        }
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .alert-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: #6c757d;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1rem;
+        }
+        .header {
+            background: #fff;
+            border-bottom: 1px solid #dee2e6;
+            padding: 0.75rem 0;
+        }
+        .header .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .header .logo {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #0d6efd;
+            text-decoration: none;
+        }
+        .header .logo span {
+            color: #1a1a1a;
+        }
+        .header-nav {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .header-nav a {
+            color: #1a1a1a;
+            text-decoration: none;
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+        }
+        .header-nav a:hover {
+            background: #f8f9fa;
+        }
+        .header-nav a.active {
+            background: #0d6efd;
+            color: #fff;
+        }
+        .header-nav .user-info {
+            color: #6c757d;
+            font-size: 0.9rem;
+            padding: 0.4rem 0.8rem;
+        }
+        .header-nav .btn-logout {
+            background: none;
+            border: none;
+            color: #dc3545;
+            cursor: pointer;
+            padding: 0.4rem 0.8rem;
+            font-size: 0.95rem;
+        }
+        .header-nav .btn-logout:hover {
+            background: #dc3545;
+            color: #fff;
+            border-radius: 6px;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal.show {
+            display: flex;
+        }
+        .modal-content {
+            background: #fff;
+            border-radius: 12px;
+            padding: 2rem;
+            max-width: 500px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-content h2 {
+            margin-bottom: 1rem;
+        }
+        .modal-content .field {
+            margin-bottom: 1rem;
+        }
+        .modal-content .field label {
+            display: block;
+            font-weight: 500;
+            margin-bottom: 0.25rem;
+        }
+        .modal-content .field input,
+        .modal-content .field select,
+        .modal-content .field textarea {
+            width: 100%;
+            padding: 0.5rem 0.75rem;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            font-size: 0.95rem;
+        }
+        .modal-actions {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: flex-end;
+            margin-top: 1rem;
+        }
+        .text-muted { color: #6c757d; }
+        .mt-1 { margin-top: 0.5rem; }
+        .mt-2 { margin-top: 1rem; }
+        .mb-1 { margin-bottom: 0.5rem; }
+        .text-center { text-align: center; }
+        .gap-1 { gap: 0.5rem; }
+        .d-flex { display: flex; }
+        .flex-wrap { flex-wrap: wrap; }
+        .align-center { align-items: center; }
+        .justify-between { justify-content: space-between; }
+        .w-100 { width: 100%; }
+        .overflow-auto { overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="container">
+            <a href="/admin.html" class="logo">⚙️ <span>Управление</span></a>
+            <nav class="header-nav">
+                <a href="/catalog.html">Каталог</a>
+                <a href="/orders.html">Мои заказы</a>
+                <a href="/admin.html" class="active">Админка</a>
+                <span class="user-info" id="user-info">Загрузка...</span>
+                <button class="btn-logout" id="logout-btn">Выйти</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="d-flex justify-between align-center flex-wrap">
+            <h1>📊 Панель управления заказами</h1>
+            <button class="btn btn-success" onclick="openCreateModal()">➕ Создать заказ</button>
+        </div>
+        
+        <!-- Статистика -->
+        <div class="admin-stats" id="stats-container">
+            <div class="stat-card">
+                <div class="stat-value" id="stat-total">0</div>
+                <div class="stat-label">Всего заказов</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="stat-revenue">0 ₽</div>
+                <div class="stat-label">Выручка</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="stat-avg">0 ₽</div>
+                <div class="stat-label">Средний чек</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="stat-customers">0</div>
+                <div class="stat-label">Клиентов</div>
+            </div>
+        </div>
+        
+        <!-- Фильтры -->
+        <div class="catalog-filters">
+            <select id="admin-status-filter">
+                <option value="">Все статусы</option>
+            </select>
+            <input type="text" id="admin-search" placeholder="Поиск по заказам..." style="flex: 1; min-width: 150px;">
+            <input type="date" id="admin-date-from">
+            <input type="date" id="admin-date-to">
+            <button class="btn btn-primary" id="admin-filter-btn">Применить</button>
+            <button class="btn btn-sm" onclick="loadOrders(1)">🔄 Обновить</button>
+        </div>
+        
+        <!-- Таблица заказов -->
+        <div class="overflow-auto">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Клиент</th>
+                        <th>Телефон</th>
+                        <th>Адрес</th>
+                        <th>Дата доставки</th>
+                        <th>Сумма</th>
+                        <th>Статус</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody id="admin-orders-body">
+                    <tr><td colspan="8" class="loading">⏳ Загрузка...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div id="admin-pagination" class="pagination"></div>
+    </main>
+
+    <!-- Модальное окно создания заказа -->
+    <div class="modal" id="create-modal">
+        <div class="modal-content">
+            <h2>📝 Создать заказ</h2>
+            <form id="create-order-form">
+                <div class="field">
+                    <label for="create-client">Клиент (логин)</label>
+                    <input type="text" id="create-client" placeholder="testuser" value="testuser">
+                </div>
+                <div class="field">
+                    <label for="create-address">Адрес доставки</label>
+                    <input type="text" id="create-address" placeholder="г. Москва, ул. Примерная, д. 1" value="г. Москва, ул. Арбат, д. 3">
+                </div>
+                <div class="field">
+                    <label for="create-date">Дата доставки</label>
+                    <input type="date" id="create-date">
+                </div>
+                <div class="field">
+                    <label for="create-time">Время доставки</label>
+                    <select id="create-time">
+                        <option value="утро">Утро (8:00-12:00)</option>
+                        <option value="день" selected>День (12:00-17:00)</option>
+                        <option value="вечер">Вечер (17:00-21:00)</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="create-product">Товар</label>
+                    <select id="create-product"></select>
+                </div>
+                <div class="field">
+                    <label for="create-quantity">Количество</label>
+                    <input type="number" id="create-quantity" value="1" min="1">
+                </div>
+                <div class="field">
+                    <label for="create-comment">Комментарий</label>
+                    <textarea id="create-comment" rows="2"></textarea>
+                </div>
+                <div id="create-error" class="alert alert-error" hidden></div>
+                <div id="create-success" class="alert alert-success" hidden></div>
+                <div class="modal-actions">
+                    <button type="button" class="btn" onclick="closeCreateModal()">Отмена</button>
+                    <button type="submit" class="btn btn-success">✅ Создать заказ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // ТЕСТОВЫЕ ДАННЫЕ
+        // ============================================================
+        let testOrders = [
+            { id: 1, login: 'testuser', phone: '+7 999 111-22-33', 
+              delivery_address: 'г. Москва, ул. Арбат, д. 3', 
+              delivery_date: '2026-06-25', delivery_time: 'утро',
+              total_amount: 1020.00, status_id: 4, status_name: 'Доставлен', 
+              status_color: '#28a745', created_at: '2026-06-20 10:00:00' },
+            { id: 2, login: 'testuser', phone: '+7 999 111-22-33', 
+              delivery_address: 'г. Москва, ул. Арбат, д. 3', 
+              delivery_date: '2026-06-28', delivery_time: 'день',
+              total_amount: 350.00, status_id: 1, status_name: 'Новый', 
+              status_color: '#007bff', created_at: '2026-06-26 14:30:00' },
+            { id: 3, login: 'admin', phone: '+7 999 111-22-33', 
+              delivery_address: 'г. Москва, ул. Тверская, д. 1', 
+              delivery_date: '2026-06-27', delivery_time: 'вечер',
+              total_amount: 5800.00, status_id: 2, status_name: 'В обработке', 
+              status_color: '#ffc107', created_at: '2026-06-27 09:00:00' },
+        ];
+        let nextOrderId = 4;
+        let currentPage = 1;
+        let totalPages = 1;
+        let filters = { status: '', search: '', date_from: '', date_to: '' };
+        let statuses = [];
+        
+        // ============================================================
+        // ЗАГРУЗКА ДАННЫХ ПОЛЬЗОВАТЕЛЯ
+        // ============================================================
+        async function loadUserInfo() {
+            try {
+                const resp = await fetch('/api/me', { credentials: 'include' });
+                if (resp.ok) {
+                    const user = await resp.json();
+                    document.getElementById('user-info').textContent = user.login + ' (админ)';
+                } else {
+                    window.location.href = '/login.html';
+                }
+            } catch (e) {
+                window.location.href = '/login.html';
+            }
+        }
+        
+        // ============================================================
+        // ЗАГРУЗКА СТАТУСОВ
+        // ============================================================
+        async function loadStatuses() {
+            try {
+                const resp = await fetch('/api/admin/statuses');
+                if (resp.ok) {
+                    statuses = await resp.json();
+                    const select = document.getElementById('admin-status-filter');
+                    statuses.forEach(s => {
+                        const option = document.createElement('option');
+                        option.value = s.id;
+                        option.textContent = s.name;
+                        select.appendChild(option);
+                    });
+                }
+            } catch (e) {
+                // Тестовые статусы
+                statuses = [
+                    { id: 1, name: 'Новый', color: '#007bff' },
+                    { id: 2, name: 'В обработке', color: '#ffc107' },
+                    { id: 3, name: 'В пути', color: '#17a2b8' },
+                    { id: 4, name: 'Доставлен', color: '#28a745' },
+                    { id: 5, name: 'Отменен', color: '#dc3545' },
+                ];
+            }
+        }
+        
+        // ============================================================
+        // ЗАГРУЗКА СТАТИСТИКИ
+        // ============================================================
+        async function loadStats() {
+            try {
+                // Используем тестовые данные
+                const total = testOrders.length;
+                const revenue = testOrders.reduce((sum, o) => sum + o.total_amount, 0);
+                const avg = total > 0 ? revenue / total : 0;
+                const customers = new Set(testOrders.map(o => o.login)).size;
+                
+                document.getElementById('stat-total').textContent = total;
+                document.getElementById('stat-revenue').textContent = revenue.toFixed(0) + ' ₽';
+                document.getElementById('stat-avg').textContent = avg.toFixed(0) + ' ₽';
+                document.getElementById('stat-customers').textContent = customers;
+            } catch (e) {
+                console.warn('Ошибка загрузки статистики:', e);
+            }
+        }
+        
+        // ============================================================
+        // ЗАГРУЗКА ЗАКАЗОВ
+        // ============================================================
+        async function loadOrders(page = 1) {
+            const tbody = document.getElementById('admin-orders-body');
+            tbody.innerHTML = '<tr><td colspan="8" class="loading">⏳ Загрузка...</td></tr>';
+            
+            // Фильтрация
+            let filtered = testOrders.slice();
+            
+            if (filters.status) {
+                filtered = filtered.filter(o => o.status_id == filters.status);
+            }
+            if (filters.search) {
+                const s = filters.search.toLowerCase();
+                filtered = filtered.filter(o => 
+                    o.login.toLowerCase().includes(s) || 
+                    o.phone.includes(s) || 
+                    o.delivery_address.toLowerCase().includes(s)
+                );
+            }
+            if (filters.date_from) {
+                filtered = filtered.filter(o => o.delivery_date >= filters.date_from);
+            }
+            if (filters.date_to) {
+                filtered = filtered.filter(o => o.delivery_date <= filters.date_to);
+            }
+            
+            // Сортировка по ID (новые сверху)
+            filtered.sort((a, b) => b.id - a.id);
+            
+            const total = filtered.length;
+            const perPage = 10;
+            totalPages = Math.ceil(total / perPage);
+            currentPage = Math.min(page, totalPages || 1);
+            
+            const start = (currentPage - 1) * perPage;
+            const end = Math.min(start + perPage, total);
+            const items = filtered.slice(start, end);
+            
+            if (items.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center" style="padding: 2rem;">📭 Заказов не найдено</td></tr>';
+                document.getElementById('admin-pagination').innerHTML = '';
+                return;
+            }
+            
+            tbody.innerHTML = items.map(order => `
+                <tr>
+                    <td><strong>#${order.id}</strong></td>
+                    <td>${escapeHtml(order.login)}</td>
+                    <td>${escapeHtml(order.phone)}</td>
+                    <td style="max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                        ${escapeHtml(order.delivery_address)}
+                    </td>
+                    <td>${order.delivery_date} ${order.delivery_time || ''}</td>
+                    <td><strong>${Number(order.total_amount).toFixed(2)} ₽</strong></td>
+                    <td>
+                        <span class="status-badge" style="background: ${order.status_color || '#6c757d'}">
+                            ${order.status_name}
+                        </span>
+                    </td>
+                    <td>
+                        <select class="status-change" data-order="${order.id}" style="padding: 0.2rem 0.4rem; font-size: 0.85rem;">
+                            <option value="">Изменить</option>
+                        </select>
+                        <button class="btn btn-danger btn-sm" onclick="deleteOrder(${order.id})">🗑️</button>
+                    </td>
+                </tr>
+            `).join('');
+            
+            // Загружаем статусы для выпадающих списков
+            populateStatusSelects();
+            renderPagination();
+        }
+        
+        // ============================================================
+        // ЗАПОЛНЕНИЕ ВЫПАДАЮЩИХ СПИСКОВ СТАТУСОВ
+        // ============================================================
+        function populateStatusSelects() {
+            document.querySelectorAll('.status-change').forEach(select => {
+                const currentValue = select.value;
+                select.innerHTML = '<option value="">Изменить</option>';
+                statuses.forEach(s => {
+                    const option = document.createElement('option');
+                    option.value = s.id;
+                    option.textContent = s.name;
+                    select.appendChild(option);
+                });
+                if (currentValue) select.value = currentValue;
+                
+                select.addEventListener('change', function() {
+                    const statusId = parseInt(this.value);
+                    const orderId = parseInt(this.dataset.order);
+                    if (statusId) {
+                        updateOrderStatus(orderId, statusId, this);
+                    }
+                });
+            });
+        }
+        
+        // ============================================================
+        // ОБНОВЛЕНИЕ СТАТУСА
+        // ============================================================
+        async function updateOrderStatus(orderId, statusId, select) {
+            select.disabled = true;
+            
+            try {
+                const resp = await fetch(`/api/orders/${orderId}/status`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ status_id: statusId }),
+                    credentials: 'include'
+                });
+                
+                if (resp.ok) {
+                    // Обновляем локальные данные
+                    const order = testOrders.find(o => o.id === orderId);
+                    if (order) {
+                        const status = statuses.find(s => s.id === statusId);
+                        if (status) {
+                            order.status_id = statusId;
+                            order.status_name = status.name;
+                            order.status_color = status.color;
+                        }
+                    }
+                    showNotification('✅ Статус обновлен!', 'success');
+                    loadOrders(currentPage);
+                    loadStats();
+                } else {
+                    const data = await resp.json();
+                    showNotification('❌ ' + (data.error || 'Ошибка'), 'error');
+                    select.value = '';
+                }
+            } catch (err) {
+                showNotification('❌ Ошибка подключения', 'error');
+                select.value = '';
+            } finally {
+                select.disabled = false;
+            }
+        }
+        
+        // ============================================================
+        // УДАЛЕНИЕ ЗАКАЗА
+        // ============================================================
+        function deleteOrder(orderId) {
+            if (!confirm(`Удалить заказ #${orderId}?`)) return;
+            
+            testOrders = testOrders.filter(o => o.id !== orderId);
+            showNotification('✅ Заказ удален', 'success');
+            loadOrders(currentPage);
+            loadStats();
+        }
+        
+        // ============================================================
+        // СОЗДАНИЕ ЗАКАЗА
+        // ============================================================
+        function openCreateModal() {
+            document.getElementById('create-modal').classList.add('show');
+            document.getElementById('create-order-form').reset();
+            document.getElementById('create-error').hidden = true;
+            document.getElementById('create-success').hidden = true;
+            
+            // Устанавливаем дату по умолчанию
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            document.getElementById('create-date').value = tomorrow.toISOString().split('T')[0];
+            
+            // Загружаем товары в выпадающий список
+            loadProductsForSelect();
+        }
+        
+        function closeCreateModal() {
+            document.getElementById('create-modal').classList.remove('show');
+        }
+        
+        async function loadProductsForSelect() {
+            try {
+                const resp = await fetch('/api/catalog', { credentials: 'include' });
+                if (resp.ok) {
+                    const data = await resp.json();
+                    const select = document.getElementById('create-product');
+                    select.innerHTML = '';
+                    data.items.forEach(p => {
+                        const option = document.createElement('option');
+                        option.value = p.id;
+                        option.textContent = `${p.name} (${p.price} ₽)`;
+                        select.appendChild(option);
+                    });
+                }
+            } catch (e) {
+                // Тестовые товары
+                const select = document.getElementById('create-product');
+                select.innerHTML = `
+                    <option value="1">Вода "Горная" 19л (350 ₽)</option>
+                    <option value="4">Кулер "Aqua-Therm Pro" (5800 ₽)</option>
+                    <option value="6">Помпа ручная (250 ₽)</option>
+                `;
+            }
+        }
+        
+        document.getElementById('create-order-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const errorEl = document.getElementById('create-error');
+            const successEl = document.getElementById('create-success');
+            errorEl.hidden = true;
+            successEl.hidden = true;
+            
+            const login = document.getElementById('create-client').value.trim();
+            const address = document.getElementById('create-address').value.trim();
+            const date = document.getElementById('create-date').value;
+            const time = document.getElementById('create-time').value;
+            const productSelect = document.getElementById('create-product');
+            const productId = parseInt(productSelect.value);
+            const quantity = parseInt(document.getElementById('create-quantity').value) || 1;
+            const comment = document.getElementById('create-comment').value.trim();
+            
+            if (!login || !address || !date) {
+                errorEl.textContent = 'Заполните все обязательные поля';
+                errorEl.hidden = false;
+                return;
+            }
+            
+            // Находим цену товара
+            let price = 0;
+            const selectedText = productSelect.options[productSelect.selectedIndex]?.text || '';
+            const match = selectedText.match(/\(([\d.]+)\s*₽\)/);
+            if (match) price = parseFloat(match[1]);
+            
+            const total = price * quantity;
+            
+            // Создаем новый заказ
+            const newOrder = {
+                id: nextOrderId++,
+                login: login,
+                phone: '+7 999 111-22-33',
+                delivery_address: address,
+                delivery_date: date,
+                delivery_time: time,
+                total_amount: total,
+                status_id: 1,
+                status_name: 'Новый',
+                status_color: '#007bff',
+                created_at: new Date().toISOString().replace('T', ' ').slice(0, 19)
+            };
+            
+            testOrders.push(newOrder);
+            
+            successEl.textContent = `✅ Заказ #${newOrder.id} создан! Сумма: ${total.toFixed(2)} ₽`;
+            successEl.hidden = false;
+            
+            setTimeout(() => {
+                closeCreateModal();
+                loadOrders(1);
+                loadStats();
+            }, 1500);
+        });
+        
+        // ============================================================
+        // ПАГИНАЦИЯ
+        // ============================================================
+        function renderPagination() {
+            const container = document.getElementById('admin-pagination');
+            if (totalPages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+            
+            let html = '';
+            if (currentPage > 1) {
+                html += `<a href="#" onclick="goToPage(${currentPage - 1}); return false;">←</a>`;
+            } else {
+                html += `<span class="disabled">←</span>`;
+            }
+            
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === currentPage) {
+                    html += `<span class="active">${i}</span>`;
+                } else if (i <= 3 || i > totalPages - 3 || Math.abs(i - currentPage) <= 1) {
+                    html += `<a href="#" onclick="goToPage(${i}); return false;">${i}</a>`;
+                } else if (i === 4 || i === totalPages - 3) {
+                    html += `<span>…</span>`;
+                }
+            }
+            
+            if (currentPage < totalPages) {
+                html += `<a href="#" onclick="goToPage(${currentPage + 1}); return false;">→</a>`;
+            } else {
+                html += `<span class="disabled">→</span>`;
+            }
+            
+            container.innerHTML = html;
+        }
+        
+        function goToPage(page) {
+            if (page < 1 || page > totalPages) return;
+            loadOrders(page);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        
+        // ============================================================
+        // УВЕДОМЛЕНИЯ
+        // ============================================================
+        function showNotification(message, type = 'info') {
+            const existing = document.querySelector('.notification-toast');
+            if (existing) existing.remove();
+            
+            const div = document.createElement('div');
+            div.className = `notification-toast alert alert-${type}`;
+            div.textContent = message;
+            div.style.cssText = `
+                position: fixed;
+                bottom: 20px;
+                right: 20px;
+                z-index: 1000;
+                max-width: 350px;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                border-radius: 8px;
+            `;
+            document.body.appendChild(div);
+            
+            setTimeout(() => {
+                div.style.opacity = '0';
+                div.style.transition = 'opacity 0.5s';
+                setTimeout(() => div.remove(), 500);
+            }, 3000);
+        }
+        
+        // ============================================================
+        // ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+        // ============================================================
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // ============================================================
+        // ОБРАБОТЧИКИ СОБЫТИЙ
+        // ============================================================
+        document.getElementById('admin-filter-btn').addEventListener('click', function() {
+            filters.status = document.getElementById('admin-status-filter').value;
+            filters.search = document.getElementById('admin-search').value.trim();
+            filters.date_from = document.getElementById('admin-date-from').value;
+            filters.date_to = document.getElementById('admin-date-to').value;
+            currentPage = 1;
+            loadOrders(1);
+        });
+        
+        document.getElementById('admin-search').addEventListener('keyup', function(e) {
+            if (e.key === 'Enter') {
+                document.getElementById('admin-filter-btn').click();
+            }
+        });
+        
+        document.getElementById('logout-btn').addEventListener('click', async () => {
+            await fetch('/api/logout', { method: 'POST', credentials: 'include' });
+            window.location.href = '/login.html';
+        });
+        
+        // Закрытие модального окна по клику вне его
+        document.getElementById('create-modal').addEventListener('click', function(e) {
+            if (e.target === this) closeCreateModal();
+        });
+        
+        // ============================================================
+        // ИНИЦИАЛИЗАЦИЯ
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', function() {
+            loadUserInfo();
+            loadStatuses();
+            loadStats();
+            loadOrders(1);
+            
+            // Обновление статистики каждые 30 секунд
+            setInterval(loadStats, 30000);
+        });
+    </script>
+</body>
+</html>

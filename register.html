@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Каталог - Доставка воды</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .catalog-grid {
+            display: grid;
+            gap: 1rem;
+            padding: 0.5rem 0;
+        }
+        @media (min-width: 640px) {
+            .catalog-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+        @media (min-width: 1024px) {
+            .catalog-grid { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+        }
+        .product-card img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            background: #f0f0f0;
+        }
+        .product-card {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            overflow: hidden;
+            transition: transform 0.2s;
+        }
+        .product-card:hover {
+            transform: translateY(-4px);
+        }
+        .product-card .product-body {
+            padding: 1rem;
+        }
+        .product-card .product-name {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+        .product-card .product-price {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #0d6efd;
+            margin: 0.5rem 0;
+        }
+        .btn {
+            display: inline-block;
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.95rem;
+        }
+        .btn-primary {
+            background: #0d6efd;
+            color: #fff;
+        }
+        .btn-primary:hover {
+            background: #0b5ed7;
+        }
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .alert {
+            padding: 0.75rem 1rem;
+            border-radius: 6px;
+            margin: 0.5rem 0;
+        }
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .alert-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            color: #6c757d;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1rem;
+        }
+        .header {
+            background: #fff;
+            border-bottom: 1px solid #dee2e6;
+            padding: 0.75rem 0;
+        }
+        .header .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .header .logo {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #0d6efd;
+            text-decoration: none;
+        }
+        .header .logo span {
+            color: #1a1a1a;
+        }
+        .header-nav {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .header-nav a {
+            color: #1a1a1a;
+            text-decoration: none;
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+        }
+        .header-nav a:hover {
+            background: #f8f9fa;
+        }
+        .header-nav a.active {
+            background: #0d6efd;
+            color: #fff;
+        }
+        .header-nav .user-info {
+            color: #6c757d;
+            font-size: 0.9rem;
+            padding: 0.4rem 0.8rem;
+        }
+        .header-nav .btn-logout {
+            background: none;
+            border: none;
+            color: #dc3545;
+            cursor: pointer;
+            padding: 0.4rem 0.8rem;
+            font-size: 0.95rem;
+        }
+        .header-nav .btn-logout:hover {
+            background: #dc3545;
+            color: #fff;
+            border-radius: 6px;
+        }
+        .catalog-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+        .catalog-filters {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .catalog-filters select,
+        .catalog-filters input {
+            padding: 0.4rem 0.75rem;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            font-size: 0.95rem;
+        }
+        .catalog-filters select:focus,
+        .catalog-filters input:focus {
+            outline: 2px solid #0d6efd;
+            outline-offset: 2px;
+        }
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            margin: 2rem 0;
+            flex-wrap: wrap;
+        }
+        .pagination a,
+        .pagination span {
+            padding: 0.4rem 0.8rem;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            text-decoration: none;
+            color: #1a1a1a;
+        }
+        .pagination a:hover {
+            background: #0d6efd;
+            color: #fff;
+        }
+        .pagination .active {
+            background: #0d6efd;
+            color: #fff;
+        }
+        .pagination .disabled {
+            color: #6c757d;
+            pointer-events: none;
+            opacity: 0.6;
+        }
+        .mt-1 { margin-top: 0.5rem; }
+        .mt-2 { margin-top: 1rem; }
+        .text-muted { color: #6c757d; }
+        .text-center { text-align: center; }
+    </style>
+</head>
+<body>
+    <!-- Шапка -->
+    <header class="header">
+        <div class="container">
+            <a href="/catalog.html" class="logo">💧 <span>Доставка воды</span></a>
+            <nav class="header-nav">
+                <a href="/catalog.html" class="active">Каталог</a>
+                <a href="/orders.html">Мои заказы</a>
+                <span class="user-info" id="user-info">Загрузка...</span>
+                <button class="btn-logout" id="logout-btn">Выйти</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="catalog-header">
+            <h1>📦 Каталог товаров</h1>
+            <div class="catalog-filters">
+                <select id="category-filter">
+                    <option value="">Все категории</option>
+                </select>
+                <input type="text" id="search-input" placeholder="Поиск..." aria-label="Поиск товаров">
+                <button class="btn btn-primary" id="search-btn">Найти</button>
+            </div>
+        </div>
+        
+        <div id="catalog-container">
+            <div class="loading">⏳ Загрузка каталога...</div>
+        </div>
+        
+        <div id="pagination" class="pagination"></div>
+    </main>
+
+    <script>
+        // ============================================================
+        // ГЛОБАЛЬНЫЕ ПЕРЕМЕННЫЕ
+        // ============================================================
+        let currentPage = 1;
+        let totalPages = 1;
+        let currentCategory = '';
+        let currentSearch = '';
+        
+        // ============================================================
+        // ПРОВЕРКА АВТОРИЗАЦИИ
+        // ============================================================
+        async function checkAuth() {
+            try {
+                const resp = await fetch('/api/me', {
+                    credentials: 'include'
+                });
+                if (!resp.ok) {
+                    window.location.href = '/login.html';
+                    return false;
+                }
+                const user = await resp.json();
+                document.getElementById('user-info').textContent = user.login || 'user';
+                return true;
+            } catch (e) {
+                window.location.href = '/login.html';
+                return false;
+            }
+        }
+        
+        // ============================================================
+        // ЗАГРУЗКА КАТАЛОГА
+        // ============================================================
+        async function loadCatalog(page = 1) {
+            const container = document.getElementById('catalog-container');
+            container.innerHTML = '<div class="loading">⏳ Загрузка каталога...</div>';
+            
+            const params = new URLSearchParams();
+            params.set('page', page);
+            if (currentCategory) params.set('category', currentCategory);
+            if (currentSearch) params.set('search', currentSearch);
+            
+            console.log('📤 Запрос к /api/catalog?' + params.toString());
+            
+            try {
+                const resp = await fetch('/api/catalog?' + params.toString(), {
+                    credentials: 'include',
+                    headers: {
+                        'Accept': 'application/json'
+                    }
+                });
+                
+                console.log('📥 Статус ответа:', resp.status);
+                
+                if (!resp.ok) {
+                    if (resp.status === 401) {
+                        window.location.href = '/login.html';
+                        return;
+                    }
+                    throw new Error(`HTTP ${resp.status}`);
+                }
+                
+                const data = await resp.json();
+                console.log('📥 Данные каталога:', data);
+                
+                currentPage = data.page || 1;
+                totalPages = data.pages || 1;
+                
+                if (!data.items || data.items.length === 0) {
+                    container.innerHTML = `
+                        <div class="alert alert-info" style="grid-column: 1/-1; text-align: center;">
+                            📭 Товаров не найдено
+                        </div>
+                    `;
+                    document.getElementById('pagination').innerHTML = '';
+                    return;
+                }
+                
+                container.innerHTML = data.items.map(p => `
+                    <div class="product-card">
+                        <img src="${p.image_url || '/static/images/placeholder.jpg'}" 
+                             alt="${p.name}" 
+                             loading="lazy" 
+                             width="280" 
+                             height="200"
+                             onerror="this.src='/static/images/placeholder.jpg'">
+                        <div class="product-body">
+                            <div class="product-name">${escapeHtml(p.name)}</div>
+                            <div class="product-desc" style="color: #6c757d; font-size: 0.9rem;">${escapeHtml(p.description || '')}</div>
+                            <div class="product-price">${Number(p.price).toFixed(2)} ₽</div>
+                            <button class="btn btn-primary add-to-cart" 
+                                    data-id="${p.id}"
+                                    onclick="addToCart(${p.id})">
+                                🛒 В корзину
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+                
+                renderPagination();
+                
+            } catch (err) {
+                console.error('❌ Ошибка загрузки каталога:', err);
+                container.innerHTML = `
+                    <div class="alert alert-error" style="grid-column: 1/-1; text-align: center;">
+                        ❌ Не удалось загрузить каталог. <br>
+                        <small style="color: #721c24;">${err.message}</small>
+                        <br><br>
+                        <button class="btn btn-primary" onclick="loadCatalog(1)">🔄 Попробовать снова</button>
+                    </div>
+                `;
+            }
+        }
+        
+        // ============================================================
+        // ЗАГРУЗКА КАТЕГОРИЙ
+        // ============================================================
+        async function loadCategories() {
+            try {
+                const resp = await fetch('/api/catalog/categories', {
+                    credentials: 'include'
+                });
+                if (resp.ok) {
+                    const categories = await resp.json();
+                    const select = document.getElementById('category-filter');
+                    categories.forEach(cat => {
+                        const option = document.createElement('option');
+                        option.value = cat.id;
+                        option.textContent = cat.name;
+                        select.appendChild(option);
+                    });
+                }
+            } catch (e) {
+                console.warn('Не удалось загрузить категории');
+            }
+        }
+        
+        // ============================================================
+        // ПАГИНАЦИЯ
+        // ============================================================
+        function renderPagination() {
+            const container = document.getElementById('pagination');
+            if (totalPages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+            
+            let html = '';
+            
+            if (currentPage > 1) {
+                html += `<a href="#" onclick="goToPage(${currentPage - 1}); return false;">←</a>`;
+            } else {
+                html += `<span class="disabled">←</span>`;
+            }
+            
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === currentPage) {
+                    html += `<span class="active">${i}</span>`;
+                } else if (i <= 3 || i > totalPages - 3 || Math.abs(i - currentPage) <= 1) {
+                    html += `<a href="#" onclick="goToPage(${i}); return false;">${i}</a>`;
+                } else if (i === 4 || i === totalPages - 3) {
+                    html += `<span>…</span>`;
+                }
+            }
+            
+            if (currentPage < totalPages) {
+                html += `<a href="#" onclick="goToPage(${currentPage + 1}); return false;">→</a>`;
+            } else {
+                html += `<span class="disabled">→</span>`;
+            }
+            
+            container.innerHTML = html;
+        }
+        
+        function goToPage(page) {
+            if (page < 1 || page > totalPages) return;
+            loadCatalog(page);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        
+        // ============================================================
+        // ДОБАВЛЕНИЕ В КОРЗИНУ
+        // ============================================================
+        window.addToCart = async function(productId) {
+            const btn = document.querySelector(`.add-to-cart[data-id="${productId}"]`);
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = '⏳ Добавление...';
+            }
+            
+            try {
+                const resp = await fetch('/api/cart', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ product_id: productId, quantity: 1 }),
+                    credentials: 'include'
+                });
+                
+                if (resp.ok) {
+                    showNotification('✅ Товар добавлен в корзину!', 'success');
+                } else {
+                    showNotification('❌ Ошибка добавления', 'error');
+                }
+            } catch (err) {
+                showNotification('❌ Ошибка подключения', 'error');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = '🛒 В корзину';
+                }
+            }
+        };
+        
+        // ============================================================
+        // УВЕДОМЛЕНИЯ
+        // ============================================================
+        function showNotification(message, type = 'info') {
+            const existing = document.querySelector('.notification-toast');
+            if (existing) existing.remove();
+            
+            const div = document.createElement('div');
+            div.className = `notification-toast alert alert-${type}`;
+            div.textContent = message;
+            div.style.cssText = `
+                position: fixed;
+                bottom: 20px;
+                right: 20px;
+                z-index: 1000;
+                max-width: 350px;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+                border-radius: 8px;
+            `;
+            document.body.appendChild(div);
+            
+            setTimeout(() => {
+                div.style.opacity = '0';
+                div.style.transition = 'opacity 0.5s';
+                setTimeout(() => div.remove(), 500);
+            }, 3000);
+        }
+        
+        // ============================================================
+        // ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+        // ============================================================
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // ============================================================
+        // ОБРАБОТЧИКИ СОБЫТИЙ
+        // ============================================================
+        document.getElementById('category-filter').addEventListener('change', function() {
+            currentCategory = this.value;
+            currentPage = 1;
+            loadCatalog(1);
+        });
+        
+        document.getElementById('search-btn').addEventListener('click', function() {
+            currentSearch = document.getElementById('search-input').value.trim();
+            currentPage = 1;
+            loadCatalog(1);
+        });
+        
+        document.getElementById('search-input').addEventListener('keyup', function(e) {
+            if (e.key === 'Enter') {
+                document.getElementById('search-btn').click();
+            }
+        });
+        
+        // Debounce поиска
+        let searchTimeout;
+        document.getElementById('search-input').addEventListener('input', function() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                currentSearch = this.value.trim();
+                if (currentSearch.length >= 2 || currentSearch.length === 0) {
+                    currentPage = 1;
+                    loadCatalog(1);
+                }
+            }, 500);
+        });
+        
+        document.getElementById('logout-btn').addEventListener('click', async () => {
+            await fetch('/api/logout', { method: 'POST', credentials: 'include' });
+            window.location.href = '/login.html';
+        });
+        
+        // ============================================================
+        // ИНИЦИАЛИЗАЦИЯ
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', async function() {
+            console.log('🚀 Страница загружена, инициализация...');
+            
+            const auth = await checkAuth();
+            if (!auth) return;
+            
+            await loadCategories();
+            await loadCatalog(1);
+            
+            console.log('✅ Инициализация завершена');
+        });
+    </script>
+</body>
+</html>

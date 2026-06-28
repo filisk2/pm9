@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход - Доставка воды</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-card">
+            <h1>🔑 Вход в систему</h1>
+            
+            <form id="login-form" novalidate>
+                <div class="field">
+                    <label for="login">Логин</label>
+                    <input type="text" id="login" name="login" 
+                           required minlength="4" 
+                           autocomplete="username"
+                           placeholder="Введите логин"
+                           value="admin">
+                    <small>Минимум 4 символа</small>
+                </div>
+                
+                <div class="field">
+                    <label for="password">Пароль</label>
+                    <input type="password" id="password" name="password" 
+                           required minlength="6"
+                           autocomplete="current-password"
+                           placeholder="Введите пароль"
+                           value="AdminKorokNET">
+                </div>
+                
+                <div id="error-message" class="alert alert-error" hidden></div>
+                <div id="success-message" class="alert alert-success" hidden></div>
+                
+                <button type="submit" class="btn btn-primary btn-block mt-1" id="login-btn">
+                    Войти
+                </button>
+            </form>
+            
+            <p class="text-center mt-2">
+                Нет аккаунта? <a href="register.html">Зарегистрироваться</a>
+            </p>
+            
+            <p class="text-center text-muted mt-1" style="font-size: 0.85rem;">
+                Тестовые данные: admin / AdminKorokNET
+            </p>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const errorEl = document.getElementById('error-message');
+            const successEl = document.getElementById('success-message');
+            const btn = document.getElementById('login-btn');
+            
+            errorEl.hidden = true;
+            successEl.hidden = true;
+            btn.disabled = true;
+            btn.textContent = 'Вход...';
+            
+            const login = document.getElementById('login').value.trim();
+            const password = document.getElementById('password').value;
+            
+            console.log('📤 Отправка запроса:', { login, password });
+            
+            try {
+                const resp = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ login, password }),
+                    credentials: 'include'  // ← ВАЖНО: отправляем cookies
+                });
+                
+                console.log('📥 Статус ответа:', resp.status);
+                const data = await resp.json();
+                console.log('📥 Данные ответа:', data);
+                
+                if (resp.ok) {
+                    successEl.textContent = '✅ Вход выполнен успешно! Перенаправление...';
+                    successEl.hidden = false;
+                    
+                    // Перенаправление в зависимости от роли
+                    setTimeout(() => {
+                        const role = data.role_id;
+                        if (role === 1 || role === 2) {
+                            window.location.href = '/admin.html';
+                        } else {
+                            window.location.href = '/catalog.html';
+                        }
+                    }, 1000);
+                } else {
+                    errorEl.textContent = data.error || 'Неверный логин или пароль';
+                    errorEl.hidden = false;
+                    btn.disabled = false;
+                    btn.textContent = 'Войти';
+                }
+            } catch (err) {
+                console.error('❌ Ошибка:', err);
+                errorEl.textContent = 'Ошибка подключения к серверу';
+                errorEl.hidden = false;
+                btn.disabled = false;
+                btn.textContent = 'Войти';
+            }
+        });
+    </script>
+</body>
+</html>
